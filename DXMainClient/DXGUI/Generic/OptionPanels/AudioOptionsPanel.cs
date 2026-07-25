@@ -61,7 +61,7 @@ namespace DTAClient.DXGUI.Generic.OptionPanels
             lblScoreVolumeValue.FontIndex = 1;
             lblScoreVolumeValue.Text = "0";
             lblScoreVolumeValue.ClientRectangle = new Rectangle(
-                Width - lblScoreVolumeValue.Width - PADDING_X,
+                Width - lblScoreVolumeValue.Width - PADDING_X - 8,
                 lblScoreVolume.Y, 0, 0);
 
             trbScoreVolume = new XNATrackbar(WindowManager);

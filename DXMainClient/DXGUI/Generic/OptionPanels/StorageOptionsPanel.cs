@@ -25,9 +25,9 @@ class StorageOptionsPanel : XNAOptionsPanel
     private const int TEXT_BOX_HEIGHT = 21;
     private const int TEXT_BOX_X = 170;
 
-    private const int ROW_SPACING = 30;
+    private const int ROW_SPACING = 28;
     private const int HEADER_SPACING = 11;
-    private const int SECTION_SPACING = 12;
+    private const int SECTION_SPACING = 13;
 
     private const int MAX_KEPT_FILES_LIMIT = 100000;
     private const int MAX_FOLDER_SIZE_LIMIT_MB = 1024 * 1024;
@@ -80,7 +80,7 @@ class StorageOptionsPanel : XNAOptionsPanel
         scrollPanel.ScrollStep = ROW_SPACING;
         AddChild(scrollPanel);
 
-        int nextSectionY = InitializeClientLogSection(14);
+        int nextSectionY = InitializeClientLogSection(12);
 
         if (GameLogManager.IsSupported)
             nextSectionY = InitializeGameLogSection(nextSectionY);
@@ -149,7 +149,7 @@ class StorageOptionsPanel : XNAOptionsPanel
         var btnBrowseClientLogs = new XNAClientButton(WindowManager);
         btnBrowseClientLogs.Name = nameof(btnBrowseClientLogs);
         btnBrowseClientLogs.ClientRectangle = new Rectangle(
-            12, tbMaxLogFolderSize.Bottom + 8, UIDesignConstants.BUTTON_WIDTH_160, UIDesignConstants.BUTTON_HEIGHT);
+            12, tbMaxLogFolderSize.Bottom + 10, UIDesignConstants.BUTTON_WIDTH_160, UIDesignConstants.BUTTON_HEIGHT);
         btnBrowseClientLogs.Text = "Browse Client Logs".L10N("Client:DTAConfig:StorageBrowseClientLogs");
         btnBrowseClientLogs.LeftClick += (_, _) => ProcessLauncher.OpenContainingFolder(
             SafePath.CombineFilePath(ProgramConstants.ClientUserFilesPath, "client.log"));

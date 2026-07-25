@@ -26,9 +26,9 @@ namespace ClientGUI
 
         public override void Initialize()
         {
-            ClientRectangle = new Rectangle(12, 47,
-                Parent.Width - 24,
-                Parent.Height - 94);
+            ClientRectangle = new Rectangle(20, 55,
+                Parent.Width - 40,
+                Parent.Height - 108);
             BackgroundTexture = AssetLoader.CreateTexture(new Color(0, 0, 0, 128), 2, 2);
             PanelBackgroundDrawMode = PanelBackgroundImageDrawMode.STRETCHED;
 
