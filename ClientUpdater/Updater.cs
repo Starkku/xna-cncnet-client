@@ -1630,7 +1630,6 @@ public static class Updater
                 if (archiveAlreadyDownloaded)
                 {
                     Logger.Log("Updater: Archive " + filename + extraExtension + " has already been downloaded, skipping downloading.");
-                    OnFileDownloadCompleted?.Invoke(fileInfo.Archived ? filename + extraExtension : null);
                 }
                 else
                 {
@@ -1646,19 +1645,20 @@ public static class Updater
                         }
                     }
 
-                    OnFileDownloadCompleted?.Invoke(fileInfo.Archived ? filename + extraExtension : null);
-                    Logger.Log("Updater: Download of file " + filename + extraExtension + " finished - verifying.");
+                        Logger.Log("Updater: Download of file " + filename + extraExtension + " finished - verifying.");
                 }
 
                 if (fileInfo.Archived)
                 {
+                    OnArchiveUnpackProgressChanged?.Invoke(0);
                     Logger.Log("Updater: File is an archive.");
                     string archiveIdentifier = CheckFileIdentifiers(filename, fileRelativePath, fileInfo.ArchiveIdentifier);
 
                     if (archiveIdentifier is null)
                     {
                         Logger.Log("Updater: Archive " + filename + extraExtension + " is intact. Unpacking...");
-                        await CompressionHelper.DecompressFileAsync(downloadFile.FullName, decompressedFile.FullName).ConfigureAwait(false);
+                        Action<double> progressCallback = percentage => { OnArchiveUnpackProgressChanged?.Invoke((int)percentage); };
+                        await CompressionHelper.DecompressFileAsync(downloadFile.FullName, decompressedFile.FullName, default, progressCallback).ConfigureAwait(false);
 
                         // this delete must throw on failure, otherwise the archive stays in the Updater directory and the second-stage updater copies it into the game directory
                         downloadFile.Delete();
@@ -1808,7 +1808,7 @@ public static class Updater
 
     public static event NoParamEventHandler OnVersionStateChanged;
 
-    public static event FileDownloadCompletedEventHandler OnFileDownloadCompleted;
+    public static event ArchiveUnpackProgressChangedEventHandler OnArchiveUnpackProgressChanged;
 
     public static event EventHandler Restart;
 
@@ -1822,7 +1822,7 @@ public static class Updater
 
     public delegate void UpdateProgressChangedCallback(string currFileName, int currFilePercentage, int totalPercentage);
 
-    public delegate void FileDownloadCompletedEventHandler(string archiveName);
+    public delegate void ArchiveUnpackProgressChangedEventHandler(int percentage);
 
     private static void ProgressMessageHandlerOnHttpReceiveProgress(object sender, HttpProgressEventArgs e)
     {
