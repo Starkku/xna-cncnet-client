@@ -1088,6 +1088,28 @@ RandomizedMapCodeIniNames=             ; comma-separated strings,
 RandomizedMapCodesCount=1              ; integer, how many of the randomized map codes to pick.
 ```
 
+### Difficulty-specific forced lobby options
+
+Game modes and official maps in `MPMaps.ini`, and the `[Basic]` section of
+custom maps, can specify `ForcedOptionsByDifficulty`:
+
+```ini
+ForcedOptionsByDifficulty=EasyOptions,,HardOptions
+
+[EasyOptions]
+chkCrates=true
+
+[HardOptions]
+chkCrates=false
+```
+
+The section names are indexed by the difficulty dropdown (Easy, Medium, Hard).
+An omitted or empty entry uses the first entry; if the first entry is empty,
+that difficulty has no forced lobby options. Without an active difficulty
+dropdown, the first entry is used. A non-empty `ForcedOptionsByDifficulty`
+replaces that map's or mode's regular `ForcedOptions`. Map options still
+override game mode options. Existing `ForcedOptions` syntax is unchanged.
+
 ### GameModeMapBase Properties
 
 The following properties are shared between maps (in `MPMaps.ini` map sections) and game modes. When both a map and its game mode define the same property, the map value takes priority unless noted otherwise.

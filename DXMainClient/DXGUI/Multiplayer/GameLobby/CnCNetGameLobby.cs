@@ -254,6 +254,7 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
         /// Used for map sharing.
         /// </summary>
         private string lastGameMode;
+        private string pendingMapGameOptions;
 
         public override void Initialize()
         {
@@ -355,6 +356,7 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
             this.gameRoomName = channel.UIName;
             tunnelErrorMode = false;
             
+            pendingMapGameOptions = null;
             hostUploadedMaps.Clear();
             chatCommandDownloadedMaps.Clear();
 
@@ -923,6 +925,7 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
         {
             base.Clear();
 
+            pendingMapGameOptions = null;
             _negotiator.ClearAll();
             _linkFailures.Clear();
             _allNegotiationsCompleteMessageShown = false;
@@ -2129,6 +2132,7 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
             string mapName = parts[partIndex + 8];
             GameModeMap currentGameModeMap = GameModeMap;
 
+            pendingMapGameOptions = null;
             lastGameMode = gameMode;
             lastMapSHA1 = mapSHA1;
             lastMapName = mapName;
@@ -2141,7 +2145,10 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
                 if (!string.IsNullOrEmpty(mapSHA1))
                 {
                     if (!isMapOfficial)
+                    {
+                        pendingMapGameOptions = message;
                         RequestMap(mapSHA1);
+                    }
                     else
                         ShowOfficialMapMissingMessage(mapSHA1);
                 }
@@ -2149,6 +2156,11 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
             else if (GameModeMap != currentGameModeMap)
             {
                 ChangeMap(GameModeMap);
+            }
+
+            if (parts.Length > partIndex + 10 && GameMode != null && GameMode.UseDifficultyDropDown == true && ddDifficulty != null)
+            {
+                SetDifficultyFromHost(parts[partIndex + 10]);
             }
 
             // By changing the game options after changing the map, we know which
@@ -2255,11 +2267,6 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
             {
                 int tunnelMode = Conversions.IntFromString(parts[partIndex + 9], (int)TunnelMode.V3Static);
                 HandleTunnelModeChange((TunnelMode)tunnelMode, false);
-            }
-
-            if (parts.Length > partIndex + 10 && GameMode != null && GameMode.UseDifficultyDropDown == true && ddDifficulty != null)
-            {
-                SetDifficultyFromHost(parts[partIndex + 10]);
             }
         }
 
@@ -3005,6 +3012,18 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
         {
             bool isFromChatCommand = chatCommandDownloadedMaps.Contains(addedMap.SHA1);
             bool isFromHostSharing = lastMapSHA1 == addedMap.SHA1 && !isFromChatCommand;
+
+            if (!IsHost && lastMapSHA1 == addedMap.SHA1 && pendingMapGameOptions != null &&
+                GameModeMaps.Any(gmm => gmm.Map.SHA1 == addedMap.SHA1 && gmm.GameMode.Name == lastGameMode))
+            {
+                string message = pendingMapGameOptions;
+                pendingMapGameOptions = null;
+                RefreshGameModeFilter();
+                ApplyGameOptions(hostName, message);
+                chatCommandDownloadedMaps.Remove(addedMap.SHA1);
+                AddNotice($"Map {addedMap.Name} loaded successfully.");
+                return;
+            }
 
             // If this is a map we downloaded, select it
             if (isFromChatCommand || isFromHostSharing)

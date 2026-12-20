@@ -75,9 +75,6 @@ namespace DTAClient.Domain.Multiplayer
 
         public List<Map> Maps = new List<Map>();
 
-        public List<KeyValuePair<string, bool>> ForcedCheckBoxValues = new List<KeyValuePair<string, bool>>();
-        public List<KeyValuePair<string, int>> ForcedDropDownValues = new List<KeyValuePair<string, int>>();
-
         private List<KeyValuePair<string, string>> ForcedSpawnIniOptions = new List<KeyValuePair<string, string>>();
 
         public GameMode Clone()
@@ -89,6 +86,7 @@ namespace DTAClient.Domain.Multiplayer
             clone.DisallowedComputerPlayerSides = [.. clone.DisallowedComputerPlayerSides];
             clone.ForcedCheckBoxValues = [.. clone.ForcedCheckBoxValues];
             clone.ForcedDropDownValues = [.. clone.ForcedDropDownValues];
+            clone.CloneDifficultyForcedOptions();
             clone.ForcedSpawnIniOptions = [.. clone.ForcedSpawnIniOptions];
             clone.randomizedMapCodeININames = [.. clone.randomizedMapCodeININames];
 
@@ -121,6 +119,7 @@ namespace DTAClient.Domain.Multiplayer
             DisallowedComputerPlayerSides = section.GetListValue("DisallowedComputerPlayerSides", ',', int.Parse);
 
             ParseForcedOptions(forcedOptionsIni);
+            ParseDifficultyForcedOptions(forcedOptionsIni, section.GetStringValue("ForcedOptionsByDifficulty", string.Empty));
 
             ParseSpawnIniOptions(forcedOptionsIni);
         }

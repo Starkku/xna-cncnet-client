@@ -280,12 +280,12 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
                 {
                     foreach (GameLobbyDropDown dd in DropDowns)
                     {
-                        skirmishSettingsIni.SetStringValue("GameOptions", dd.Name, dd.UserSelectedIndex + "");
+                        skirmishSettingsIni.SetStringValue("GameOptions", dd.Name, dd.HostSelectedIndex + "");
                     }
 
                     foreach (GameLobbyCheckBox cb in CheckBoxes)
                     {
-                        skirmishSettingsIni.SetStringValue("GameOptions", cb.Name, cb.Checked.ToString());
+                        skirmishSettingsIni.SetStringValue("GameOptions", cb.Name, cb.HostChecked.ToString());
                     }
                 }
 
@@ -330,6 +330,8 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
 
                 ddGameModeMapFilter.SelectedIndex = ddGameModeMapFilter.Items.FindIndex(i => i.Tag == gameModeMapFilter);
                 PreviousSelectedDifficulty = skirmishSettingsIni.GetIntValue("Settings", "Difficulty", 0);
+                if (PreviousSelectedDifficulty < 0 || PreviousSelectedDifficulty >= ProgramConstants.DIFFICULTY_NAMES.Count)
+                    PreviousSelectedDifficulty = 0;
 
                 if (GameModeMap.GameMode != null && GameModeMap.GameMode.UseDifficultyDropDown == true && ddDifficulty != null)
                     ddDifficulty.SelectedIndex = PreviousSelectedDifficulty;
@@ -394,60 +396,35 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
 
             if (ClientConfiguration.Instance.SaveSkirmishGameOptions)
             {
+                int difficultyIndex = GetForcedOptionsDifficultyIndex();
+
                 foreach (GameLobbyDropDown dd in DropDowns)
                 {
-                    // Maybe we should build an union of the game mode and map
-                    // forced options, we'd have less repetitive code that way
+                    int savedIndex = skirmishSettingsIni.GetIntValue("GameOptions", dd.Name, dd.HostSelectedIndex);
+                    if (savedIndex < 0 || savedIndex >= dd.Items.Count)
+                        continue;
 
-                    if (GameMode != null)
-                    {
-                        int gameModeMatchIndex = GameMode.ForcedDropDownValues.FindIndex(p => p.Key.Equals(dd.Name));
-                        if (gameModeMatchIndex > -1)
-                        {
-                            Logger.Log("Dropdown '" + dd.Name + "' has forced value in gamemode - saved settings ignored.");
-                            continue;
-                        }
-                    }
+                    dd.HostSelectedIndex = savedIndex;
+                    dd.UserSelectedIndex = savedIndex;
 
-                    if (Map != null)
-                    {
-                        int gameModeMatchIndex = Map.ForcedDropDownValues.FindIndex(p => p.Key.Equals(dd.Name));
-                        if (gameModeMatchIndex > -1)
-                        {
-                            Logger.Log("Dropdown '" + dd.Name + "' has forced value in map - saved settings ignored.");
-                            continue;
-                        }
-                    }
+                    bool forced = GameMode?.GetForcedDropDownValues(difficultyIndex).Any(p => p.Key == dd.Name) == true ||
+                        Map?.GetForcedDropDownValues(difficultyIndex).Any(p => p.Key == dd.Name) == true;
 
-                    dd.UserSelectedIndex = skirmishSettingsIni.GetIntValue("GameOptions", dd.Name, dd.UserSelectedIndex);
-
-                    if (dd.UserSelectedIndex > -1 && dd.UserSelectedIndex < dd.Items.Count)
-                        dd.SelectedIndex = dd.UserSelectedIndex;
+                    if (!forced)
+                        dd.SelectedIndex = savedIndex;
                 }
 
                 foreach (GameLobbyCheckBox cb in CheckBoxes)
                 {
-                    if (GameMode != null)
-                    {
-                        int gameModeMatchIndex = GameMode.ForcedCheckBoxValues.FindIndex(p => p.Key.Equals(cb.Name));
-                        if (gameModeMatchIndex > -1)
-                        {
-                            Logger.Log("Checkbox '" + cb.Name + "' has forced value in gamemode - saved settings ignored.");
-                            continue;
-                        }
-                    }
+                    bool savedChecked = skirmishSettingsIni.GetBooleanValue("GameOptions", cb.Name, cb.HostChecked);
+                    cb.HostChecked = savedChecked;
+                    cb.UserChecked = savedChecked;
 
-                    if (Map != null)
-                    {
-                        int gameModeMatchIndex = Map.ForcedCheckBoxValues.FindIndex(p => p.Key.Equals(cb.Name));
-                        if (gameModeMatchIndex > -1)
-                        {
-                            Logger.Log("Checkbox '" + cb.Name + "' has forced value in map - saved settings ignored.");
-                            continue;
-                        }
-                    }
+                    bool forced = GameMode?.GetForcedCheckBoxValues(difficultyIndex).Any(p => p.Key == cb.Name) == true ||
+                        Map?.GetForcedCheckBoxValues(difficultyIndex).Any(p => p.Key == cb.Name) == true;
 
-                    cb.Checked = skirmishSettingsIni.GetBooleanValue("GameOptions", cb.Name, cb.Checked);
+                    if (!forced)
+                        cb.Checked = savedChecked;
                 }
             }
         }

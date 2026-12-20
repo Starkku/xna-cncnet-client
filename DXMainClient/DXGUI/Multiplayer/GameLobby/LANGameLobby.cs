@@ -1179,6 +1179,11 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
                 parts[parts.Length - (GAME_OPTION_SPECIAL_FLAG_COUNT - 4)], Convert.ToInt32(RemoveStartingLocations)));
             SetRandomStartingLocations(removeStartingLocations);
 
+            if (GameMode != null && GameMode.UseDifficultyDropDown == true && ddDifficulty != null)
+            {
+                SetDifficultyFromHost(parts[parts.Length - (GAME_OPTION_SPECIAL_FLAG_COUNT - 5)]);
+            }
+
             for (int i = 0; i < CheckBoxes.Count; i++)
             {
                 GameLobbyCheckBox chkBox = CheckBoxes[i];
@@ -1215,11 +1220,6 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
 
                     AddNotice(string.Format("The game host has set {0} to {1}".L10N("Client:Main:HostSetOption"), ddName, dd.SelectedItem.Text));
                 }
-            }
-
-            if (GameMode != null && GameMode.UseDifficultyDropDown == true && ddDifficulty != null)
-            {
-                SetDifficultyFromHost(parts[parts.Length - (GAME_OPTION_SPECIAL_FLAG_COUNT - 5)]);
             }
         }
 

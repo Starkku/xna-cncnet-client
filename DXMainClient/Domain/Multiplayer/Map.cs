@@ -207,12 +207,6 @@ namespace DTAClient.Domain.Multiplayer
             SHA1 = Utilities.CalculateSHA1ForFile(CompleteFilePath);
         }
 
-        [JsonInclude]
-        public List<KeyValuePair<string, bool>> ForcedCheckBoxValues = new List<KeyValuePair<string, bool>>(0);
-
-        [JsonInclude]
-        public List<KeyValuePair<string, int>> ForcedDropDownValues = new List<KeyValuePair<string, int>>(0);
-
         [JsonIgnore]
         private List<ExtraMapPreviewTexture> extraTextures = new List<ExtraMapPreviewTexture>(0);
 
@@ -352,6 +346,8 @@ namespace DTAClient.Domain.Multiplayer
                     foreach (string foSection in sections)
                         ParseForcedOptions(iniFile, foSection);
                 }
+
+                ParseDifficultyForcedOptions(iniFile, section.GetStringValue("ForcedOptionsByDifficulty", string.Empty));
 
                 string forcedSpawnIniOptionsSections = iniFile.GetStringValue(BaseFilePath, "ForcedSpawnIniOptions", string.Empty);
 
@@ -562,6 +558,20 @@ namespace DTAClient.Domain.Multiplayer
                 GetTeamStartMappingPresets(basicSection);
 
                 ParseForcedOptions(iniFile, "ForcedOptions");
+
+                string difficultySections = basicSection.GetStringValue("ForcedOptionsByDifficulty", string.Empty);
+                if (!string.IsNullOrWhiteSpace(difficultySections))
+                {
+                    // The initial custom map parse loads only a fixed set of sections.
+                    // Read the named options sections without loading the rest of the map.
+                    var difficultyIni = new IniFile { FilePath = SafePath.CombineFilePath(customMapFilePath) };
+                    foreach (string name in difficultySections.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+                        difficultyIni.AddSection(name);
+
+                    difficultyIni.AllowNewSections = false;
+                    difficultyIni.Parse();
+                    ParseDifficultyForcedOptions(difficultyIni, difficultySections);
+                }
                 ParseSpawnIniOptions(iniFile, "ForcedSpawnIniOptions");
 
                 ExtraININame = basicSection.GetStringValueOrNull("ExtraIniName") ?? basicSection.GetStringValueOrNull("ExtraININame");

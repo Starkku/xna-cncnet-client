@@ -93,6 +93,86 @@ namespace DTAClient.Domain.Multiplayer
         [JsonInclude]
         public bool? ForceNoTeams { get; private set; }
 
+        [JsonInclude]
+        public List<KeyValuePair<string, bool>> ForcedCheckBoxValues = new();
+
+        [JsonInclude]
+        public List<KeyValuePair<string, int>> ForcedDropDownValues = new();
+
+        public sealed class ForcedLobbyOptions
+        {
+            public List<KeyValuePair<string, bool>> CheckBoxes { get; set; } = new();
+            public List<KeyValuePair<string, int>> DropDowns { get; set; } = new();
+        }
+
+        [JsonInclude]
+        public List<ForcedLobbyOptions> DifficultyForcedOptions { get; private set; } = new();
+
+        private ForcedLobbyOptions? GetDifficultyForcedOptions(int difficultyIndex)
+        {
+            if (DifficultyForcedOptions.Count == 0)
+                return null;
+
+            if (difficultyIndex < 0 || difficultyIndex >= DifficultyForcedOptions.Count)
+                difficultyIndex = 0;
+
+            return DifficultyForcedOptions[difficultyIndex];
+        }
+
+        public List<KeyValuePair<string, bool>> GetForcedCheckBoxValues(int difficultyIndex) =>
+            GetDifficultyForcedOptions(difficultyIndex)?.CheckBoxes ?? ForcedCheckBoxValues;
+
+        public List<KeyValuePair<string, int>> GetForcedDropDownValues(int difficultyIndex) =>
+            GetDifficultyForcedOptions(difficultyIndex)?.DropDowns ?? ForcedDropDownValues;
+
+        protected void ParseDifficultyForcedOptions(IniFile iniFile, string sectionNames)
+        {
+            DifficultyForcedOptions = new List<ForcedLobbyOptions>();
+            if (string.IsNullOrWhiteSpace(sectionNames))
+                return;
+
+            string[] sections = sectionNames.Split(',').Select(s => s.Trim()).ToArray();
+            int difficultyCount = ProgramConstants.DIFFICULTY_NAMES.Count;
+
+            for (int i = 0; i < difficultyCount; i++)
+            {
+                string section = i < sections.Length && sections[i].Length > 0
+                    ? sections[i]
+                    : sections[0];
+
+                var options = new ForcedLobbyOptions();
+                DifficultyForcedOptions.Add(options);
+
+                if (section.Length == 0)
+                    continue;
+
+                List<string>? keys = iniFile.GetSectionKeys(section);
+                if (keys == null)
+                {
+                    Logger.Log($"Invalid ForcedOptionsByDifficulty section \"{section}\"");
+                    continue;
+                }
+
+                foreach (string key in keys)
+                {
+                    string value = iniFile.GetStringValue(section, key, string.Empty);
+                    if (int.TryParse(value, out int intValue))
+                        options.DropDowns.Add(new KeyValuePair<string, int>(key, intValue));
+                    else
+                        options.CheckBoxes.Add(new KeyValuePair<string, bool>(key, Conversions.BooleanFromString(value, false)));
+                }
+            }
+        }
+
+        protected void CloneDifficultyForcedOptions()
+        {
+            DifficultyForcedOptions = DifficultyForcedOptions.Select(options => new ForcedLobbyOptions
+            {
+                CheckBoxes = [.. options.CheckBoxes],
+                DropDowns = [.. options.DropDowns]
+            }).ToList();
+        }
+
         protected void InitializeBaseSettingsFromIniSection(IniSection section, bool isCustomMap)
         {
             // MinPlayers

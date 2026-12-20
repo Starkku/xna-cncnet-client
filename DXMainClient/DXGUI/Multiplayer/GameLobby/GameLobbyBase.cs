@@ -692,6 +692,10 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
             if (ddDifficulty.SelectedIndex >= 0)
                 PreviousSelectedDifficulty = ddDifficulty.SelectedIndex;
 
+            if (disableGameOptionUpdateBroadcast)
+                return;
+
+            ApplyForcedOptions();
             OnGameOptionChanged();
             SetMapLabels();
         }
@@ -2660,46 +2664,18 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
             if (GameMode == null || Map == null)
             {
                 MapPreviewBox.GameModeMap = null;
-                OnGameOptionChanged();
+                disableGameOptionUpdateBroadcast = true;
                 UpdateDifficultyDropdown();
+                disableGameOptionUpdateBroadcast = false;
+                OnGameOptionChanged();
                 return;
             }
 
             disableGameOptionUpdateBroadcast = true;
 
-            // Clear forced options
-            foreach (var ddGameOption in DropDowns)
-                ddGameOption.AllowDropDown = true;
-
-            foreach (var checkBox in CheckBoxes)
-                checkBox.AllowChecking = true;
-
             UpdateDifficultyDropdown();
-
-            // We could either pass the CheckBoxes and DropDowns of this class
-            // to the Map and GameMode instances and let them apply their forced
-            // options, or we could do it in this class with helper functions.
-            // The second approach is probably clearer.
-
-            // We use these temp lists to determine which options WERE NOT forced
-            // by the map. We then return these to user-defined settings.
-            // This prevents forced options from one map getting carried
-            // to other maps.
-
-            var checkBoxListClone = new List<GameLobbyCheckBox>(CheckBoxes);
-            var dropDownListClone = new List<GameLobbyDropDown>(DropDowns);
-
-            ApplyForcedCheckBoxOptions(checkBoxListClone, GameMode.ForcedCheckBoxValues);
-            ApplyForcedCheckBoxOptions(checkBoxListClone, Map.ForcedCheckBoxValues);
-
-            ApplyForcedDropDownOptions(dropDownListClone, GameMode.ForcedDropDownValues);
-            ApplyForcedDropDownOptions(dropDownListClone, Map.ForcedDropDownValues);
-
-            foreach (var chkBox in checkBoxListClone)
-                chkBox.Checked = chkBox.HostChecked;
-
-            foreach (var dd in dropDownListClone)
-                dd.SelectedIndex = dd.HostSelectedIndex;
+            ApplyForcedOptions();
+            SetMapLabels();
 
             // Enable all sides by default
             foreach (var ddSide in ddPlayerSides)
@@ -2811,6 +2787,58 @@ namespace DTAClient.DXGUI.Multiplayer.GameLobby
             disableGameOptionUpdateBroadcast = false;
 
             PlayerExtraOptionsPanel?.UpdateForGameModeMap(GameModeMap);
+        }
+
+        protected int GetForcedOptionsDifficultyIndex()
+        {
+            if (GameModeMap?.GameMode?.UseDifficultyDropDown == true && ddDifficulty != null && ddDifficulty.SelectedIndex >= 0)
+                return ddDifficulty.SelectedIndex;
+
+            return 0;
+        }
+
+        private void ApplyForcedOptions()
+        {
+            if (GameMode == null || Map == null)
+                return;
+
+            int difficultyIndex = GetForcedOptionsDifficultyIndex();
+            bool wasBroadcastDisabled = disableGameOptionUpdateBroadcast;
+            disableGameOptionUpdateBroadcast = true;
+
+            try
+            {
+                // Clear forced options
+                foreach (var ddGameOption in DropDowns)
+                    ddGameOption.AllowDropDown = true;
+
+                foreach (var checkBox in CheckBoxes)
+                    checkBox.AllowChecking = true;
+
+                // We use these temp lists to determine which options WERE NOT forced
+                // by the map. We then return these to user-defined settings.
+                // This prevents forced options from one map getting carried
+                // to other maps.
+
+                var checkBoxListClone = new List<GameLobbyCheckBox>(CheckBoxes);
+                var dropDownListClone = new List<GameLobbyDropDown>(DropDowns);
+
+                ApplyForcedCheckBoxOptions(checkBoxListClone, GameMode.GetForcedCheckBoxValues(difficultyIndex));
+                ApplyForcedCheckBoxOptions(checkBoxListClone, Map.GetForcedCheckBoxValues(difficultyIndex));
+
+                ApplyForcedDropDownOptions(dropDownListClone, GameMode.GetForcedDropDownValues(difficultyIndex));
+                ApplyForcedDropDownOptions(dropDownListClone, Map.GetForcedDropDownValues(difficultyIndex));
+
+                foreach (var chkBox in checkBoxListClone)
+                    chkBox.Checked = chkBox.HostChecked;
+
+                foreach (var dd in dropDownListClone)
+                    dd.SelectedIndex = dd.HostSelectedIndex;
+            }
+            finally
+            {
+                disableGameOptionUpdateBroadcast = wasBroadcastDisabled;
+            }
         }
 
         private void ApplyForcedCheckBoxOptions(List<GameLobbyCheckBox> optionList,
